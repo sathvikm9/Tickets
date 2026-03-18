@@ -142,10 +142,23 @@ export function countSeatsFromKonvaShapes(shapes: KonvaShape[]): {
 }
 
 async function openSeatLayout(page: Page, showTime: string): Promise<void> {
-  await page.getByText(showTime, { exact: true }).click();
+  const showTimeLocator = page.getByText(showTime, { exact: true }).first();
+  await showTimeLocator.waitFor({ state: "visible", timeout: 45_000 });
+  await showTimeLocator.click();
+
   await page.waitForLoadState("domcontentloaded");
-  await page.getByRole("button", { name: "Select Seats" }).click();
-  await page.waitForTimeout(4000);
+  await page.waitForURL(/\/seat-layout\//, { timeout: 45_000 }).catch(() => undefined);
+
+  const selectSeatsButton = page.getByRole("button", { name: "Select Seats" });
+  const hasSeatPicker = await selectSeatsButton.isVisible({ timeout: 10_000 }).catch(() => false);
+  if (hasSeatPicker) {
+    await selectSeatsButton.click();
+  }
+
+  await page.waitForFunction(() => {
+    const konva = (window as Window & { Konva?: { shapes?: Record<string, unknown> } }).Konva;
+    return Boolean(konva?.shapes && Object.keys(konva.shapes).length > 0);
+  }, { timeout: 45_000 });
 }
 
 async function scrapeShowForDate(
@@ -367,22 +380,36 @@ export async function scrapeDateSummary(monitor: MonitorConfig, dateCode: string
     for (const listing of listings) {
       for (const showTime of listing.showTimes) {
         const result = await scrapeShowForDate(browser, monitor, dateCode, listing.movieName, showTime);
-        if (!result.ok) {
-          throw new Error(`Failed to scrape ${listing.movieName} ${showTime}: ${result.error}`);
+        if (result.ok) {
+          shows.push({
+            movieName: result.movieName,
+            showTime: result.showTime,
+            ok: true,
+            soldCount: result.soldCount,
+            availableSeats: result.breakdown.total.available,
+            breakdown: result.breakdown
+          });
+          continue;
         }
 
         shows.push({
-          movieName: result.movieName,
-          showTime: result.showTime,
-          soldCount: result.soldCount,
-          availableSeats: result.breakdown.total.available,
-          breakdown: result.breakdown
+          movieName: listing.movieName,
+          showTime,
+          ok: false,
+          soldCount: 0,
+          availableSeats: 0,
+          breakdown: {
+            total: { sold: 0, available: 0 },
+            goldClass: { sold: 0, available: 0 },
+            silverClass: { sold: 0, available: 0 }
+          },
+          error: result.error
         });
       }
     }
 
-    const totalTicketsBooked = shows.reduce((sum, show) => sum + show.soldCount, 0);
-    const totalAvailableSeats = shows.reduce((sum, show) => sum + show.availableSeats, 0);
+    const totalTicketsBooked = shows.reduce((sum, show) => sum + (show.ok ? show.soldCount : 0), 0);
+    const totalAvailableSeats = shows.reduce((sum, show) => sum + (show.ok ? show.availableSeats : 0), 0);
 
     const summary: DateSummarySuccess = {
       kind: "date-summary",

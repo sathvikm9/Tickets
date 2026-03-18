@@ -63,6 +63,7 @@ describe("email rendering", () => {
         {
           movieName: "Movie",
           showTime: "04:30 AM",
+          ok: true,
           soldCount: 29,
           availableSeats: 242,
           breakdown: {

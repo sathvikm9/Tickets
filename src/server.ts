@@ -1,7 +1,7 @@
 import express from "express";
 import { appConfig } from "./config.js";
 import { normalizeDateInputToDateCode } from "./date.js";
-import { executeDateSummaryRun, executeRun, getDateSummary, getRunHistory } from "./run-service.js";
+import { executeDateSummaryRun, executeRun, getDateSummary, getRunHistory, refreshDateSummary } from "./run-service.js";
 import { renderHomePage } from "./ui.js";
 
 export function createServer() {
@@ -38,11 +38,29 @@ export function createServer() {
     }
   });
 
+  app.get("/api/health", (_request, response) => {
+    response.json({
+      ok: true,
+      service: "ticket-watcher",
+      timestampIso: new Date().toISOString()
+    });
+  });
+
   app.get("/api/date-summary", async (request, response, next) => {
     try {
       const rawDate = String(request.query.date ?? "").trim();
       const dateCode = normalizeDateInputToDateCode(rawDate);
       response.json(await getDateSummary(dateCode));
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  app.post("/api/date-summary/refresh", async (request, response, next) => {
+    try {
+      const rawDate = String(request.body.date ?? request.query.date ?? "").trim();
+      const dateCode = normalizeDateInputToDateCode(rawDate);
+      response.json(await refreshDateSummary(dateCode));
     } catch (error) {
       next(error);
     }

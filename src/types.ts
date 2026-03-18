@@ -53,7 +53,7 @@ export type EmailAttempt = {
 
 export type RunRecord = {
   id: string;
-  mode: "scheduled" | "manual-scrape" | "manual-email" | "manual-date-email";
+  mode: "scheduled" | "manual-scrape" | "manual-email" | "manual-date-email" | "manual-date-refresh";
   createdAtIso: string;
   result: RunResult;
   email: EmailAttempt;
@@ -62,9 +62,11 @@ export type RunRecord = {
 export type DateShowSummary = {
   movieName: string;
   showTime: string;
+  ok: boolean;
   soldCount: number;
   availableSeats: number;
   breakdown: SoldCountBreakdown;
+  error?: string;
 };
 
 export type DateSummarySuccess = {

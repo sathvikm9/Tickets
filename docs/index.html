@@ -178,10 +178,11 @@
               <th>Silver Booked</th>
               <th>Total Booked</th>
               <th>Available</th>
+              <th>Status</th>
             </tr>
           </thead>
           <tbody id="resultsBody">
-            <tr><td colspan="6">No data loaded yet.</td></tr>
+            <tr><td colspan="7">No data loaded yet.</td></tr>
           </tbody>
         </table>
       </section>
@@ -208,7 +209,7 @@
         statusEl.textContent = "API URL saved locally in this browser.";
       });
 
-      fetchBtn.addEventListener("click", async () => {
+      async function loadDateSummary() {
         const apiBase = apiBaseInput.value.trim().replace(/\/$/, "");
         const date = dateInput.value;
 
@@ -222,14 +223,31 @@
           return;
         }
 
-        statusEl.textContent = "Loading live data...";
-        resultsBody.innerHTML = '<tr><td colspan="6">Loading...</td></tr>';
+        statusEl.textContent = "Fetching fresh live data from BookMyShow...";
+        resultsBody.innerHTML = '<tr><td colspan="7">Loading...</td></tr>';
 
         try {
-          const response = await fetch(`${apiBase}/api/date-summary?date=${encodeURIComponent(date)}`);
-          const result = await response.json();
+          const response = await fetch(`${apiBase}/api/date-summary/refresh`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ date })
+          });
+          const contentType = response.headers.get("content-type") || "";
+          const rawBody = await response.text();
+          const result = contentType.includes("application/json")
+            ? JSON.parse(rawBody)
+            : null;
 
-          if (!response.ok || !result.ok) {
+          if (!response.ok) {
+            const errorMessage = result?.error || rawBody.slice(0, 160) || `Request failed with status ${response.status}`;
+            throw new Error(errorMessage);
+          }
+
+          if (!result) {
+            throw new Error(`Backend returned ${contentType || "non-JSON content"} instead of JSON.`);
+          }
+
+          if (!result.ok) {
             throw new Error(result.error || "Request failed");
           }
 
@@ -244,20 +262,29 @@
                 <tr>
                   <td>${show.movieName}</td>
                   <td>${show.showTime}</td>
-                  <td>${show.breakdown.goldClass.sold}</td>
-                  <td>${show.breakdown.silverClass.sold}</td>
-                  <td>${show.soldCount}</td>
-                  <td>${show.availableSeats}</td>
+                  <td>${show.ok ? show.breakdown.goldClass.sold : "--"}</td>
+                  <td>${show.ok ? show.breakdown.silverClass.sold : "--"}</td>
+                  <td>${show.ok ? show.soldCount : "--"}</td>
+                  <td>${show.ok ? show.availableSeats : "--"}</td>
+                  <td>${show.ok ? "OK" : `Unavailable: ${show.error || "Unknown error"}`}</td>
                 </tr>
               `
             )
             .join("");
 
-          statusEl.textContent = `Loaded ${result.showCount} shows successfully.`;
+          const failedShows = result.shows.filter((show) => !show.ok).length;
+          statusEl.textContent =
+            failedShows === 0
+              ? `Fetched ${result.showCount} shows successfully.`
+              : `Fetched ${result.showCount} shows. ${failedShows} show(s) were unavailable on BookMyShow.`;
         } catch (error) {
-          resultsBody.innerHTML = '<tr><td colspan="6">Failed to load data.</td></tr>';
+          resultsBody.innerHTML = '<tr><td colspan="7">Failed to load data.</td></tr>';
           statusEl.textContent = error instanceof Error ? error.message : String(error);
         }
+      }
+
+      fetchBtn.addEventListener("click", async () => {
+        await loadDateSummary();
       });
     </script>
   </body>

@@ -84,10 +84,14 @@ export function buildDateSummaryEmailContent(result: DateSummaryResult): { subje
       "",
       ...result.shows.flatMap((show) => [
         `${show.movieName} - ${show.showTime}`,
-        `  Gold tickets booked: ${show.breakdown.goldClass.sold}`,
-        `  Silver tickets booked: ${show.breakdown.silverClass.sold}`,
-        `  Total tickets booked: ${show.soldCount}`,
-        `  Available seats: ${show.availableSeats}`,
+        ...(show.ok
+          ? [
+              `  Gold tickets booked: ${show.breakdown.goldClass.sold}`,
+              `  Silver tickets booked: ${show.breakdown.silverClass.sold}`,
+              `  Total tickets booked: ${show.soldCount}`,
+              `  Available seats: ${show.availableSeats}`
+            ]
+          : [`  Status: Unavailable`, `  Error: ${show.error ?? "Unknown error"}`]),
         ""
       ]),
       `Source link: ${result.sourceUrl}`
@@ -106,10 +110,19 @@ export function buildDateSummaryEmailContent(result: DateSummaryResult): { subje
             <hr />
             <p><strong>Movie:</strong> ${show.movieName}</p>
             <p><strong>Show time:</strong> ${show.showTime}</p>
-            <p><strong>Gold tickets booked:</strong> ${show.breakdown.goldClass.sold}</p>
-            <p><strong>Silver tickets booked:</strong> ${show.breakdown.silverClass.sold}</p>
-            <p><strong>Total tickets booked:</strong> ${show.soldCount}</p>
-            <p><strong>Available seats:</strong> ${show.availableSeats}</p>
+            ${
+              show.ok
+                ? `
+                  <p><strong>Gold tickets booked:</strong> ${show.breakdown.goldClass.sold}</p>
+                  <p><strong>Silver tickets booked:</strong> ${show.breakdown.silverClass.sold}</p>
+                  <p><strong>Total tickets booked:</strong> ${show.soldCount}</p>
+                  <p><strong>Available seats:</strong> ${show.availableSeats}</p>
+                `
+                : `
+                  <p><strong>Status:</strong> Unavailable</p>
+                  <p><strong>Error:</strong> ${show.error ?? "Unknown error"}</p>
+                `
+            }
           `
         )
         .join("")}
