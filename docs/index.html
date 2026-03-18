@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Ticket Watcher</title>
+    <style>
+      :root {
+        --bg: #f4efe4;
+        --panel: #fffaf2;
+        --text: #1d1a16;
+        --accent: #ad2e24;
+        --accent-2: #384b5e;
+        --border: #d7c8af;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font-family: Georgia, "Times New Roman", serif;
+        color: var(--text);
+        background:
+          radial-gradient(circle at top left, rgba(173, 46, 36, 0.12), transparent 24rem),
+          linear-gradient(180deg, #f9f5ec, var(--bg));
+      }
+      main {
+        max-width: 1100px;
+        margin: 0 auto;
+        padding: 2rem 1rem 4rem;
+      }
+      .hero,
+      .panel {
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        box-shadow: 0 18px 50px rgba(42, 34, 22, 0.08);
+      }
+      .hero {
+        padding: 1.5rem;
+        margin-bottom: 1rem;
+      }
+      h1,
+      h2 {
+        margin: 0 0 0.75rem;
+      }
+      .subtitle {
+        margin: 0;
+        color: #6d5a49;
+      }
+      .controls {
+        display: grid;
+        grid-template-columns: 2fr 1fr auto;
+        gap: 0.75rem;
+        margin-top: 1.25rem;
+      }
+      input,
+      button {
+        font: inherit;
+        border-radius: 14px;
+        padding: 0.9rem 1rem;
+      }
+      input {
+        border: 1px solid var(--border);
+        background: white;
+      }
+      button {
+        border: 0;
+        color: white;
+        background: var(--accent);
+        cursor: pointer;
+      }
+      button.secondary {
+        background: var(--accent-2);
+      }
+      .panel {
+        padding: 1rem;
+        margin-top: 1rem;
+      }
+      .meta {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 0.75rem;
+        margin: 1rem 0;
+      }
+      .meta-card {
+        background: rgba(56, 75, 94, 0.07);
+        border-radius: 14px;
+        padding: 0.9rem;
+      }
+      .label {
+        font-size: 0.78rem;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: #6d5a49;
+      }
+      .value {
+        margin-top: 0.45rem;
+        font-size: 1.1rem;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 0.8rem 0.55rem;
+        border-bottom: 1px solid var(--border);
+      }
+      .status {
+        margin-top: 1rem;
+        min-height: 1.2rem;
+        color: #6d5a49;
+      }
+      @media (max-width: 720px) {
+        .controls {
+          grid-template-columns: 1fr;
+        }
+        table,
+        thead,
+        tbody,
+        tr,
+        th,
+        td {
+          display: block;
+        }
+        thead {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <section class="hero">
+        <p class="label">GitHub Pages Frontend</p>
+        <h1>Ticket Watcher</h1>
+        <p class="subtitle">Use your Mac backend API to fetch live BookMyShow show data for a selected date.</p>
+        <div class="controls">
+          <input id="apiBase" type="text" placeholder="Backend API base URL, e.g. https://your-tunnel-url" />
+          <input id="dateInput" type="date" />
+          <button id="fetchBtn">Get Data</button>
+        </div>
+        <div class="controls" style="grid-template-columns: auto;">
+          <button id="saveApiBtn" class="secondary">Save API URL</button>
+        </div>
+        <div id="status" class="status"></div>
+      </section>
+
+      <section class="panel">
+        <h2>Summary</h2>
+        <div class="meta">
+          <div class="meta-card">
+            <div class="label">Theatre</div>
+            <div id="theatreName" class="value">-</div>
+          </div>
+          <div class="meta-card">
+            <div class="label">Date</div>
+            <div id="showDate" class="value">-</div>
+          </div>
+          <div class="meta-card">
+            <div class="label">Shows Running</div>
+            <div id="showCount" class="value">-</div>
+          </div>
+          <div class="meta-card">
+            <div class="label">Total Tickets Booked</div>
+            <div id="totalBooked" class="value">-</div>
+          </div>
+        </div>
+
+        <table>
+          <thead>
+            <tr>
+              <th>Movie</th>
+              <th>Show Time</th>
+              <th>Gold Booked</th>
+              <th>Silver Booked</th>
+              <th>Total Booked</th>
+              <th>Available</th>
+            </tr>
+          </thead>
+          <tbody id="resultsBody">
+            <tr><td colspan="6">No data loaded yet.</td></tr>
+          </tbody>
+        </table>
+      </section>
+    </main>
+
+    <script>
+      const apiBaseInput = document.getElementById("apiBase");
+      const dateInput = document.getElementById("dateInput");
+      const fetchBtn = document.getElementById("fetchBtn");
+      const saveApiBtn = document.getElementById("saveApiBtn");
+      const statusEl = document.getElementById("status");
+      const theatreNameEl = document.getElementById("theatreName");
+      const showDateEl = document.getElementById("showDate");
+      const showCountEl = document.getElementById("showCount");
+      const totalBookedEl = document.getElementById("totalBooked");
+      const resultsBody = document.getElementById("resultsBody");
+
+      const savedApiBase = localStorage.getItem("ticket-watcher-api-base") || "";
+      apiBaseInput.value = savedApiBase;
+      dateInput.value = new Date().toISOString().slice(0, 10);
+
+      saveApiBtn.addEventListener("click", () => {
+        localStorage.setItem("ticket-watcher-api-base", apiBaseInput.value.trim());
+        statusEl.textContent = "API URL saved locally in this browser.";
+      });
+
+      fetchBtn.addEventListener("click", async () => {
+        const apiBase = apiBaseInput.value.trim().replace(/\/$/, "");
+        const date = dateInput.value;
+
+        if (!apiBase) {
+          statusEl.textContent = "Enter your backend API URL first.";
+          return;
+        }
+
+        if (!date) {
+          statusEl.textContent = "Select a date first.";
+          return;
+        }
+
+        statusEl.textContent = "Loading live data...";
+        resultsBody.innerHTML = '<tr><td colspan="6">Loading...</td></tr>';
+
+        try {
+          const response = await fetch(`${apiBase}/api/date-summary?date=${encodeURIComponent(date)}`);
+          const result = await response.json();
+
+          if (!response.ok || !result.ok) {
+            throw new Error(result.error || "Request failed");
+          }
+
+          theatreNameEl.textContent = result.theatreName;
+          showDateEl.textContent = result.showDate;
+          showCountEl.textContent = String(result.showCount);
+          totalBookedEl.textContent = String(result.totalTicketsBooked);
+
+          resultsBody.innerHTML = result.shows
+            .map(
+              (show) => `
+                <tr>
+                  <td>${show.movieName}</td>
+                  <td>${show.showTime}</td>
+                  <td>${show.breakdown.goldClass.sold}</td>
+                  <td>${show.breakdown.silverClass.sold}</td>
+                  <td>${show.soldCount}</td>
+                  <td>${show.availableSeats}</td>
+                </tr>
+              `
+            )
+            .join("");
+
+          statusEl.textContent = `Loaded ${result.showCount} shows successfully.`;
+        } catch (error) {
+          resultsBody.innerHTML = '<tr><td colspan="6">Failed to load data.</td></tr>';
+          statusEl.textContent = error instanceof Error ? error.message : String(error);
+        }
+      });
+    </script>
+  </body>
+</html>
