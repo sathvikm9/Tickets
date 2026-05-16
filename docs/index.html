@@ -136,7 +136,7 @@
       <section class="hero">
         <p class="label">GitHub Pages Frontend</p>
         <h1>Ticket Watcher</h1>
-        <p class="subtitle">Use your Mac backend API to fetch live BookMyShow show data for a selected date.</p>
+        <p class="subtitle">Use your Mac backend API to fetch live theatre data from BookMyShow and District for a selected date.</p>
         <div class="controls">
           <input id="apiBase" type="text" placeholder="Backend API base URL, e.g. https://your-tunnel-url" />
           <input id="dateInput" type="date" />
@@ -167,22 +167,28 @@
             <div class="label">Total Tickets Booked</div>
             <div id="totalBooked" class="value">-</div>
           </div>
+          <div class="meta-card">
+            <div class="label">Gross</div>
+            <div id="grossTotal" class="value">-</div>
+          </div>
         </div>
 
         <table>
           <thead>
             <tr>
+              <th>Theatre</th>
+              <th>Platform</th>
               <th>Movie</th>
               <th>Show Time</th>
-              <th>Gold Booked</th>
-              <th>Silver Booked</th>
+              <th>Classes</th>
               <th>Total Booked</th>
               <th>Available</th>
+              <th>Gross</th>
               <th>Status</th>
             </tr>
           </thead>
           <tbody id="resultsBody">
-            <tr><td colspan="7">No data loaded yet.</td></tr>
+            <tr><td colspan="9">No data loaded yet.</td></tr>
           </tbody>
         </table>
       </section>
@@ -198,6 +204,7 @@
       const showDateEl = document.getElementById("showDate");
       const showCountEl = document.getElementById("showCount");
       const totalBookedEl = document.getElementById("totalBooked");
+      const grossTotalEl = document.getElementById("grossTotal");
       const resultsBody = document.getElementById("resultsBody");
 
       const savedApiBase = localStorage.getItem("ticket-watcher-api-base") || "";
@@ -223,8 +230,8 @@
           return;
         }
 
-        statusEl.textContent = "Fetching fresh live data from BookMyShow...";
-        resultsBody.innerHTML = '<tr><td colspan="7">Loading...</td></tr>';
+        statusEl.textContent = "Fetching fresh live data from all theatres...";
+        resultsBody.innerHTML = '<tr><td colspan="9">Loading...</td></tr>';
 
         try {
           const response = await fetch(`${apiBase}/api/date-summary/refresh`, {
@@ -255,32 +262,101 @@
           showDateEl.textContent = result.showDate;
           showCountEl.textContent = String(result.showCount);
           totalBookedEl.textContent = String(result.totalTicketsBooked);
+          grossTotalEl.textContent = formatCurrency(result.gross || 0);
 
-          resultsBody.innerHTML = result.shows
+          const theatreRows = result.theatreSummaries?.length
+            ? result.theatreSummaries.flatMap((summary) =>
+                summary.ok
+                  ? summary.shows
+                  : [
+                      {
+                        theatreName: summary.theatreName,
+                        platform: summary.platform,
+                        movieName: "-",
+                        showTime: "-",
+                        ok: false,
+                        soldCount: 0,
+                        availableSeats: 0,
+                        gross: 0,
+                        classBreakdown: [],
+                        error: summary.error || "Theatre scrape failed"
+                      }
+                    ]
+              )
+            : result.shows;
+
+          resultsBody.innerHTML = theatreRows
             .map(
               (show) => `
                 <tr>
+                  <td>${show.theatreName || result.theatreName}</td>
+                  <td>${formatPlatform(show.platform)}</td>
                   <td>${show.movieName}</td>
                   <td>${show.showTime}</td>
-                  <td>${show.ok ? show.breakdown.goldClass.sold : "--"}</td>
-                  <td>${show.ok ? show.breakdown.silverClass.sold : "--"}</td>
+                  <td>${show.ok ? formatClasses(show) : "--"}</td>
                   <td>${show.ok ? show.soldCount : "--"}</td>
                   <td>${show.ok ? show.availableSeats : "--"}</td>
+                  <td>${show.ok ? formatCurrency(show.gross || 0) : "--"}</td>
                   <td>${show.ok ? "OK" : `Unavailable: ${show.error || "Unknown error"}`}</td>
                 </tr>
               `
             )
             .join("");
 
-          const failedShows = result.shows.filter((show) => !show.ok).length;
+          const failedShows = theatreRows.filter((show) => !show.ok).length;
           statusEl.textContent =
             failedShows === 0
-              ? `Fetched ${result.showCount} shows successfully.`
-              : `Fetched ${result.showCount} shows. ${failedShows} show(s) were unavailable on BookMyShow.`;
+              ? `Fetched ${result.showCount} shows from ${result.theatreSummaries?.length || 1} theatre(s) successfully.`
+              : `Fetched ${result.showCount} shows. ${failedShows} theatre/show row(s) were unavailable.`;
         } catch (error) {
-          resultsBody.innerHTML = '<tr><td colspan="7">Failed to load data.</td></tr>';
+          resultsBody.innerHTML = '<tr><td colspan="9">Failed to load data.</td></tr>';
           statusEl.textContent = error instanceof Error ? error.message : String(error);
         }
+      }
+
+      function formatPlatform(platform) {
+        if (platform === "district") {
+          return "District";
+        }
+
+        if (platform === "bookmyshow") {
+          return "BookMyShow";
+        }
+
+        return "-";
+      }
+
+      function formatCurrency(value) {
+        return new Intl.NumberFormat("en-IN", {
+          style: "currency",
+          currency: "INR",
+          maximumFractionDigits: 0
+        }).format(value || 0);
+      }
+
+      function formatClasses(show) {
+        const classes = show.classBreakdown?.length
+          ? show.classBreakdown
+          : [
+              {
+                label: "Gold",
+                sold: show.breakdown?.goldClass?.sold || 0,
+                available: show.breakdown?.goldClass?.available || 0
+              },
+              {
+                label: "Silver",
+                sold: show.breakdown?.silverClass?.sold || 0,
+                available: show.breakdown?.silverClass?.available || 0
+              }
+            ];
+
+        return classes
+          .map((entry) => {
+            const price = entry.price ? ` @ ${formatCurrency(entry.price)}` : "";
+            const gross = entry.gross ? `, gross ${formatCurrency(entry.gross)}` : "";
+            return `${entry.label}: ${entry.sold} booked, ${entry.available} left${price}${gross}`;
+          })
+          .join("<br />");
       }
 
       fetchBtn.addEventListener("click", async () => {

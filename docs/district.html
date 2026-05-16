@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>District Tracking</title>
+    <style>
+      :root {
+        --bg: #f6f7f4;
+        --panel: #ffffff;
+        --ink: #151719;
+        --muted: #626b72;
+        --line: #d7ddd4;
+        --accent: #0b6e4f;
+        --accent-2: #263f58;
+        --danger: #a5392f;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        color: var(--ink);
+        font-family: ui-sans-serif, "Avenir Next", "Segoe UI", sans-serif;
+        background:
+          linear-gradient(135deg, rgba(11, 110, 79, 0.08), transparent 38%),
+          linear-gradient(180deg, #fbfcf8, var(--bg));
+      }
+
+      main {
+        width: min(1180px, calc(100% - 32px));
+        margin: 0 auto;
+        padding: 28px 0 48px;
+      }
+
+      header {
+        display: flex;
+        align-items: end;
+        justify-content: space-between;
+        gap: 16px;
+        margin-bottom: 18px;
+      }
+
+      h1 {
+        margin: 0;
+        font-size: clamp(2rem, 5vw, 4rem);
+        line-height: 1;
+      }
+
+      .eyebrow {
+        margin: 0 0 8px;
+        color: var(--accent);
+        font-size: 0.78rem;
+        font-weight: 800;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+      }
+
+      .source {
+        color: var(--muted);
+        font-size: 0.95rem;
+        text-align: right;
+      }
+
+      .toolbar,
+      .summary,
+      .table-wrap {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
+      }
+
+      .toolbar {
+        display: grid;
+        grid-template-columns: 2fr minmax(180px, 0.6fr) auto auto;
+        gap: 10px;
+        padding: 14px;
+      }
+
+      input,
+      button {
+        min-height: 44px;
+        border-radius: 6px;
+        font: inherit;
+      }
+
+      input {
+        width: 100%;
+        border: 1px solid var(--line);
+        padding: 0 12px;
+        color: var(--ink);
+        background: #fff;
+      }
+
+      button {
+        border: 0;
+        padding: 0 16px;
+        color: #fff;
+        font-weight: 800;
+        cursor: pointer;
+        background: var(--accent);
+      }
+
+      button.secondary {
+        background: var(--accent-2);
+      }
+
+      .status {
+        min-height: 24px;
+        margin: 12px 0 0;
+        color: var(--muted);
+        font-weight: 700;
+      }
+
+      .summary {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 1px;
+        margin-top: 16px;
+        overflow: hidden;
+        background: var(--line);
+      }
+
+      .metric {
+        padding: 16px;
+        background: var(--panel);
+      }
+
+      .metric span {
+        display: block;
+        color: var(--muted);
+        font-size: 0.76rem;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+
+      .metric strong {
+        display: block;
+        margin-top: 8px;
+        font-size: 1.4rem;
+      }
+
+      .table-wrap {
+        margin-top: 16px;
+        overflow-x: auto;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        min-width: 960px;
+      }
+
+      th,
+      td {
+        padding: 12px 10px;
+        border-bottom: 1px solid var(--line);
+        text-align: left;
+        vertical-align: top;
+      }
+
+      th {
+        color: var(--muted);
+        font-size: 0.75rem;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+
+      .classes {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+
+      .class-pill {
+        display: inline-flex;
+        gap: 6px;
+        padding: 4px 8px;
+        border-radius: 999px;
+        background: #edf4ef;
+        color: #173f30;
+        font-size: 0.82rem;
+        font-weight: 800;
+      }
+
+      .error {
+        color: var(--danger);
+      }
+
+      @media (max-width: 800px) {
+        header {
+          align-items: start;
+          flex-direction: column;
+        }
+
+        .source {
+          text-align: left;
+        }
+
+        .toolbar,
+        .summary {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div>
+          <p class="eyebrow">District Tracking</p>
+          <h1>Sai Chitra</h1>
+        </div>
+        <div class="source">District/TicketNew source · Cinema ID 4903</div>
+      </header>
+
+      <section class="toolbar">
+        <input id="apiBase" type="text" placeholder="Backend API base URL, e.g. http://localhost:3000" />
+        <input id="dateInput" type="date" />
+        <button id="fetchBtn">Get Sai Chitra Data</button>
+        <button id="saveApiBtn" class="secondary">Save API URL</button>
+      </section>
+      <div id="status" class="status"></div>
+
+      <section class="summary">
+        <div class="metric">
+          <span>Theatre</span>
+          <strong id="theatreName">-</strong>
+        </div>
+        <div class="metric">
+          <span>Shows</span>
+          <strong id="showCount">-</strong>
+        </div>
+        <div class="metric">
+          <span>Booked</span>
+          <strong id="totalBooked">-</strong>
+        </div>
+        <div class="metric">
+          <span>Available</span>
+          <strong id="totalAvailable">-</strong>
+        </div>
+      </section>
+
+      <section class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Movie</th>
+              <th>Time</th>
+              <th>Screen</th>
+              <th>Total</th>
+              <th>Available</th>
+              <th>Booked</th>
+              <th>Classes</th>
+            </tr>
+          </thead>
+          <tbody id="resultsBody">
+            <tr><td colspan="7">No data loaded yet.</td></tr>
+          </tbody>
+        </table>
+      </section>
+    </main>
+
+    <script>
+      const apiBaseInput = document.getElementById("apiBase");
+      const dateInput = document.getElementById("dateInput");
+      const fetchBtn = document.getElementById("fetchBtn");
+      const saveApiBtn = document.getElementById("saveApiBtn");
+      const statusEl = document.getElementById("status");
+      const theatreNameEl = document.getElementById("theatreName");
+      const showCountEl = document.getElementById("showCount");
+      const totalBookedEl = document.getElementById("totalBooked");
+      const totalAvailableEl = document.getElementById("totalAvailable");
+      const resultsBody = document.getElementById("resultsBody");
+
+      apiBaseInput.value =
+        localStorage.getItem("ticket-watcher-api-base") ||
+        (location.protocol === "http:" || location.protocol === "https:" ? location.origin : "http://localhost:3000");
+      dateInput.value = new Date().toISOString().slice(0, 10);
+
+      saveApiBtn.addEventListener("click", () => {
+        localStorage.setItem("ticket-watcher-api-base", apiBaseInput.value.trim());
+        statusEl.textContent = "API URL saved.";
+      });
+
+      function renderClasses(classes) {
+        return classes
+          .map(
+            (entry) =>
+              `<span class="class-pill">${entry.label}: ${entry.sold} booked / ${entry.available} left</span>`
+          )
+          .join("");
+      }
+
+      fetchBtn.addEventListener("click", async () => {
+        const apiBase = apiBaseInput.value.trim().replace(/\/$/, "");
+        const date = dateInput.value;
+
+        if (!apiBase || !date) {
+          statusEl.textContent = "Enter backend URL and select a date.";
+          return;
+        }
+
+        statusEl.textContent = "Fetching Sai Chitra data from District...";
+        resultsBody.innerHTML = '<tr><td colspan="7">Loading...</td></tr>';
+
+        try {
+          const response = await fetch(`${apiBase}/api/district/sai-chitra?date=${encodeURIComponent(date)}`);
+          const contentType = response.headers.get("content-type") || "";
+
+          if (!contentType.includes("application/json")) {
+            throw new Error(`Backend returned ${response.status}. Check API URL: ${apiBase}`);
+          }
+
+          const result = await response.json();
+
+          if (!response.ok || !result.ok) {
+            throw new Error(result.error || "District tracking request failed");
+          }
+
+          theatreNameEl.textContent = result.theatreName;
+          showCountEl.textContent = String(result.showCount);
+          totalBookedEl.textContent = String(result.totalTicketsBooked);
+          totalAvailableEl.textContent = String(result.totalAvailableSeats);
+
+          resultsBody.innerHTML = result.shows.length
+            ? result.shows
+                .map(
+                  (show) => `
+                    <tr>
+                      <td>${show.movieName} ${show.language ? `(${show.language})` : ""}</td>
+                      <td>${show.showTime}</td>
+                      <td>${show.audi || "-"}</td>
+                      <td>${show.totalSeats}</td>
+                      <td>${show.availableSeats}</td>
+                      <td>${show.soldCount}</td>
+                      <td><div class="classes">${renderClasses(show.classes)}</div></td>
+                    </tr>
+                  `
+                )
+                .join("")
+            : '<tr><td colspan="7">No Sai Chitra shows found for this date.</td></tr>';
+
+          statusEl.textContent = `Loaded ${result.showCount} Sai Chitra show(s) from District.`;
+        } catch (error) {
+          resultsBody.innerHTML = '<tr><td colspan="7" class="error">Failed to load District data.</td></tr>';
+          statusEl.textContent = error instanceof Error ? error.message : String(error);
+        }
+      });
+    </script>
+  </body>
+</html>

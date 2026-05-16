@@ -10,4 +10,9 @@ After publishing this repo with Pages enabled, open the site and:
 
 The frontend calls the backend endpoint:
 
-- `GET /api/date-summary?date=YYYY-MM-DD`
+- `POST /api/date-summary/refresh`
+
+The response now combines all configured live theatres:
+
+- BookMyShow: Siddartha, Ravi, ASR, Sri Krishna
+- District/TicketNew: Sai Chitra

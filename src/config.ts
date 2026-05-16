@@ -64,5 +64,29 @@ export const monitors: MonitorConfig[] = [
     venueCode: "MSDR",
     targetShowTime: "04:30 AM",
     enabled: true
+  },
+  {
+    id: "ravi",
+    displayName: "Ravi A/C 4K Laser Dolby Surround 7.1: Madanapalle",
+    baseUrl: "https://in.bookmyshow.com/cinemas/madanapalle/ravi-a-c-4k-laser-dolby-surround-71-madanapalle/buytickets/RTDM",
+    venueCode: "RTDM",
+    targetShowTime: "11:15 AM",
+    enabled: true
+  },
+  {
+    id: "asr",
+    displayName: "ASR A/C 4K Laser Dolby Surround 7.1: Madanapalle",
+    baseUrl: "https://in.bookmyshow.com/cinemas/madanapalle/asr-movieland-ac-2k-dolby-71-madanapalle/buytickets/ASRM",
+    venueCode: "ASRM",
+    targetShowTime: "11:00 AM",
+    enabled: true
+  },
+  {
+    id: "sri-krishna",
+    displayName: "Sri Krishna A/C 4K Dolby Atmos: Madanapalle",
+    baseUrl: "https://in.bookmyshow.com/cinemas/madanapalle/sri-krishna-ac-4k-dolby-atmos-madanapalle/buytickets/SKMD",
+    venueCode: "SKMD",
+    targetShowTime: "09:00 PM",
+    enabled: true
   }
 ];

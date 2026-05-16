@@ -1,6 +1,8 @@
 import express from "express";
+import { join } from "node:path";
 import { appConfig } from "./config.js";
 import { normalizeDateInputToDateCode } from "./date.js";
+import { scrapeSaiChitraDistrict } from "./district-scraper.js";
 import { executeDateSummaryRun, executeRun, getDateSummary, getRunHistory, refreshDateSummary } from "./run-service.js";
 import { renderHomePage } from "./ui.js";
 
@@ -64,6 +66,20 @@ export function createServer() {
     } catch (error) {
       next(error);
     }
+  });
+
+  app.get("/api/district/sai-chitra", async (request, response, next) => {
+    try {
+      const rawDate = String(request.query.date ?? "").trim();
+      const dateCode = normalizeDateInputToDateCode(rawDate);
+      response.json(await scrapeSaiChitraDistrict(dateCode));
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  app.get("/district.html", (_request, response) => {
+    response.sendFile(join(process.cwd(), "docs", "district.html"));
   });
 
   app.post("/runs/scrape", async (_request, response, next) => {
